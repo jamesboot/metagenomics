@@ -6,18 +6,24 @@
 
 #SBATCH --job-name=trimgalore
 #SBATCH --time=3-00:00:00
-#SBATCH --output=../logs/trimgalore-%j.txt
+#SBATCH --output=logs/trimgalore-%j.txt
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=128G
 #SBATCH --partition=ncpu
 #SBATCH --array=1-5
 
 # Specify input file
-PROJDIR=/nemo/stp/babs/working/bootj/projects/riglard/will.mckenny/wm949
-INPUT=${PROJDIR}/data/sample-sheets/samplesheet.csv
+# Load settings: see config.example.sh
+CONFIG=${CONFIG:-./config.sh}
+source "${CONFIG}" || exit 1
+: "${OUTDIR:?Set OUTDIR in config.sh}"
+: "${SAMPLESHEET:?Set SAMPLESHEET in config.sh}"
+: "${TRIM_SAMPLESHEET:?Set TRIM_SAMPLESHEET in config.sh}"
+: "${SAMPLESHEET_TOOL:?Set SAMPLESHEET_TOOL in config.sh}"
+INPUT=${SAMPLESHEET}
 
 # Specify output folders
-OUTS=${PROJDIR}/analysis/standard_template/outputs/trim
+OUTS=${OUTDIR}/trim
 mkdir -p ${OUTS}
 
 # Specify the parameters file containing sample names 
@@ -44,9 +50,9 @@ trim_galore \
     ${R1} ${R2}
 
 # Create a samplesheet for bowtie2 alignment
-bash /nemo/stp/babs/working/bootj/github/utilities/samplesheet.sh \
+bash ${SAMPLESHEET_TOOL} \
     -d ${OUTS} \
     -n \
-    -o ${PROJDIR}/data/sample-sheets/trim_samplesheet.csv \
+    -o ${TRIM_SAMPLESHEET} \
     -1 _1.fq.gz \
     -2 _2.fq.gz

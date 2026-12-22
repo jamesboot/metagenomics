@@ -6,7 +6,7 @@
 # Run trimgalore first to generate samplesheet.csv and trim reads
 
 #SBATCH --job-name=bowtie2_pe_host_depl
-#SBATCH --output=../logs/bowtie2_pe_host_depl-%j.txt
+#SBATCH --output=logs/bowtie2_pe_host_depl-%j.txt
 #SBATCH --time=6-00:00:00
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=128G
@@ -14,15 +14,18 @@
 #SBATCH --array=1-5
 
 # Input files and directories
-PROJDIR=/nemo/stp/babs/working/bootj/projects/riglard/will.mckenny/wm949
-SAMPLESHEET=${PROJDIR}/data/sample-sheets/trim_samplesheet.csv
-GENOME=/nemo/stp/babs/reference/Genomics/babs/mus_musculus/ensembl/GRCm38/release-95/genome_idx/bowtie2/Mus_musculus.GRCm38.dna_sm.toplevel
-OUTPUT_DIR=${PROJDIR}/analysis/standard_template/outputs/bowtie2
+# Load settings: see config.example.sh
+CONFIG=${CONFIG:-./config.sh}
+source "${CONFIG}" || exit 1
+: "${OUTDIR:?Set OUTDIR in config.sh}"
+: "${TRIM_SAMPLESHEET:?Set TRIM_SAMPLESHEET in config.sh}"
+: "${HOST_INDEX:?Set HOST_INDEX in config.sh}"
+OUTPUT_DIR=${OUTDIR}/bowtie2
 
 # Specify the parameters file containing sample names 
-SAMPLE=$(sed -n "${SLURM_ARRAY_TASK_ID}p" ${SAMPLESHEET} | cut -d ',' -f 1)
-R1=$(sed -n "${SLURM_ARRAY_TASK_ID}p" ${SAMPLESHEET} | cut -d ',' -f 2)
-R2=$(sed -n "${SLURM_ARRAY_TASK_ID}p" ${SAMPLESHEET} | cut -d ',' -f 3)
+SAMPLE=$(sed -n "${SLURM_ARRAY_TASK_ID}p" ${TRIM_SAMPLESHEET} | cut -d ',' -f 1)
+R1=$(sed -n "${SLURM_ARRAY_TASK_ID}p" ${TRIM_SAMPLESHEET} | cut -d ',' -f 2)
+R2=$(sed -n "${SLURM_ARRAY_TASK_ID}p" ${TRIM_SAMPLESHEET} | cut -d ',' -f 3)
 
 # Load modules
 ml Bowtie2/2.5.1-GCC-12.3.0
@@ -38,7 +41,7 @@ mkdir -p ${OUTPUT_DIR}
 
 # Run bowtie2
 echo "Running bowtie2..."
-bowtie2 -p ${SLURM_CPUS_PER_TASK} -x ${GENOME} \
+bowtie2 -p ${SLURM_CPUS_PER_TASK} -x ${HOST_INDEX} \
     -1 ${R1} \
     -2 ${R2} \
     --very-sensitive-local \

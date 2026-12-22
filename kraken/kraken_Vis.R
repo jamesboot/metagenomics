@@ -5,20 +5,27 @@ library(tidyverse)
 library(dplyr)
 library(stringr)
 
+# Folder with the results: give it as an argument, or run this next to kraken_outs/
+args <- commandArgs(trailingOnly = TRUE)
+outdir <- if (length(args) > 0) args[1] else 'kraken_outs'
+
+# Names of the mock community control samples
+controlSampleNames <- c('CONTROL_1', 'CONTROL_2')
+
 # List all samples
 files <- list.files(
-  path = 'kraken_outs',
+  path = outdir,
   pattern = '_report.txt',
   full.names = T,
   recursive = T
 )
 
 # Create sample names
-samples <- gsub('kraken_outs/',
+samples <- gsub(paste0(outdir, '/'),
                 '',
                 gsub('_report.txt',
                      '',
-                     files))
+                     files), fixed = TRUE)
 
 # Create list
 sampleList <- mapply(function(x, y) {list(x,y)}, samples, files, SIMPLIFY = F)
@@ -68,7 +75,7 @@ if (TaxonCode == 'G') {
     ggtitle('Percentage reads classified as Human in pilot samples')
   ggsave(
     plot = last_plot(),
-    filename = 'kraken_outs/Homo_Sapiens_Alignment.pdf',
+    filename = file.path(outdir, 'Homo_Sapiens_Alignment.pdf'),
     height = 4,
     width = 8
   )
@@ -89,7 +96,7 @@ if (TaxonCode == 'G') {
     ggtitle('Shannon diversity index of pilot samples')
   ggsave(
     plot = last_plot(),
-    filename = 'kraken_outs/Shannon_Diversity_Index.pdf',
+    filename = file.path(outdir, 'Shannon_Diversity_Index.pdf'),
     height = 4,
     width = 8
   )
@@ -104,7 +111,7 @@ if (TaxonCode == 'G') {
     theme_bw() +
     ggtitle('Number of reads classified to each Domain')
   ggsave(plot = last_plot(), 
-         filename = 'kraken_outs/Domain_Alignment1.pdf',
+         filename = file.path(outdir, 'Domain_Alignment1.pdf'),
          height = 4,
          width = 10)
   ggplot(datAll, aes(x = Sample, y = Clade_reads, fill = Name)) +
@@ -114,7 +121,7 @@ if (TaxonCode == 'G') {
     theme_bw() +
     ggtitle('Number of reads classified to each Domain')
   ggsave(plot = last_plot(), 
-         filename = 'kraken_outs/Domain_Alignment2.pdf',
+         filename = file.path(outdir, 'Domain_Alignment2.pdf'),
          height = 4,
          width = 10)
 }
@@ -144,7 +151,9 @@ datList <- lapply(sampleList, function(x){
   return(dat)
 })
 
-controls <- do.call(rbind, datList[c('WAL7102A7', 'WAL7102A8')])
+controlList <- datList[intersect(controlSampleNames, names(datList))]
+if (length(controlList) == 0) stop('No control samples found. Set controlSampleNames at the top, or stop here if you have none.')
+controls <- do.call(rbind, controlList)
 
 controls <- controls %>%
   filter(Taxon_code == 'G')
@@ -164,6 +173,6 @@ toMatch <- c(
 
 rows <- grep(paste(toMatch,collapse="|"), controls$Name)
 controlSamps <- controls[rows, ]
-write.csv(controlSamps, 'kraken_outs/controlSamples.csv')
+write.csv(controlSamps, file.path(outdir, 'controlSamples.csv'))
 
 

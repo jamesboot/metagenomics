@@ -5,18 +5,22 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=128G
 #SBATCH --partition=ncpu
-#SBATCH --mail-type=BEGIN,END
-#SBATCH --mail-user=james.boot@crick.ac.uk
 #SBATCH --array=1-8
 
-# Specify input file
-INPUT1=samplesheet_B22TTNWLT3.csv
-INPUT2=samplesheet_A22T3TTLT.csv
+# Load settings: see config.example.sh
+CONFIG=${CONFIG:-./config.sh}
+source "${CONFIG}" || exit 1
+: "${RUN1_SHEET:?Set RUN1_SHEET in config.sh}"
+: "${RUN2_SHEET:?Set RUN2_SHEET in config.sh}"
+: "${METAPHLAN_DB:?Set METAPHLAN_DB in config.sh}"
+: "${METAPHLAN_OUT:?Set METAPHLAN_OUT in config.sh}"
+INPUT1=${RUN1_SHEET}
+INPUT2=${RUN2_SHEET}
 
 # Specify output folders
-META_OUTS=metaphlan_outs
-TRIM_OUTS=trimgalore_outs
-FASTQ_OUTS=fastq_merge_outs
+META_OUTS=${METAPHLAN_OUT}/metaphlan_outs
+TRIM_OUTS=${METAPHLAN_OUT}/trimgalore_outs
+FASTQ_OUTS=${METAPHLAN_OUT}/fastq_merge_outs
 mkdir -p ${META_OUTS}
 mkdir -p ${TRIM_OUTS}
 mkdir -p ${FASTQ_OUTS}
@@ -77,4 +81,4 @@ metaphlan ${META_R1},${META_R2} \
 --input_type fastq \
 --unclassified_estimation \
 -o ${META_OUTS}/${SAMPLE_1}_profile.txt \
---bowtie2db metaphlan_db
+--bowtie2db ${METAPHLAN_DB}

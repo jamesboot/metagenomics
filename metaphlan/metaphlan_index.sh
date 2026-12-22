@@ -6,14 +6,16 @@
 #SBATCH --mem=128G
 #SBATCH --partition=ncpu
 #SBATCH --ntasks=1
-#SBATCH --mail-type=BEGIN,END
-#SBATCH --mail-user=james.boot@crick.ac.uk
 
 # Load Anaconda module
 ml Anaconda3/2023.09-0
 
 # Specify output folder
-OUTS=metaphlan_db
+# Load settings: see config.example.sh
+CONFIG=${CONFIG:-./config.sh}
+source "${CONFIG}" || exit 1
+: "${METAPHLAN_DB:?Set METAPHLAN_DB in config.sh}"
+OUTS=${METAPHLAN_DB}
 mkdir -p ${OUTS}
 
 # Activate env
