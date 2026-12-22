@@ -7,20 +7,27 @@ install.packages(packageurl, repos=NULL, type="source")
 library(tidyverse)
 library(dplyr)
 
+# Folder with the results: give it as an argument, or run this next to metaphlan_outs/
+args <- commandArgs(trailingOnly = TRUE)
+outdir <- if (length(args) > 0) args[1] else 'metaphlan_outs'
+
+# Names of the mock community control samples
+controlSampleNames <- c('CONTROL_1', 'CONTROL_2')
+
 # List all samples
 files <- list.files(
-  path = 'metaphlan_outs',
+  path = outdir,
   pattern = '_profile.txt',
   full.names = T,
   recursive = T
 )
 
 # Create sample names
-samples <- gsub('metaphlan_outs/',
+samples <- gsub(paste0(outdir, '/'),
                 '',
                 gsub('_profile.txt',
                      '',
-                     files))
+                     files), fixed = TRUE)
 
 # Create list
 sampleList <- mapply(function(x, y) {list(x,y)}, samples, files, SIMPLIFY = F)
@@ -50,7 +57,7 @@ ggplot(datAll, aes(x = Sample, y = Percentage)) +
   ggtitle('Percentage reads Unclassified or classified to Bacteria')
 ggsave(
   plot = last_plot(),
-  filename = 'metaphlan_outs/Metaphlan_Summary.pdf',
+  filename = file.path(outdir, 'Metaphlan_Summary.pdf'),
   height = 4,
   width = 8
 )
@@ -90,7 +97,7 @@ ggplot(diversity, aes(x = Sample, y = DiversityScore)) +
   ggtitle('Shannon diversity index of pilot samples')
 ggsave(
   plot = last_plot(),
-  filename = 'metaphlan_outs/Shannon_Diversity_Index.pdf',
+  filename = file.path(outdir, 'Shannon_Diversity_Index.pdf'),
   height = 4,
   width = 8
 )
@@ -110,7 +117,7 @@ ggsave(
 controlSamps <- do.call(rbind, datList2)
 
 controlSamps <- controlSamps %>%
-  filter(Sample %in% c("WAL7102A7","WAL7102A8"))
+  filter(Sample %in% controlSampleNames)
 
 toMatch <- c(
   'Listeria_monocytogenes',
@@ -127,7 +134,7 @@ toMatch <- c(
 
 rows <- grep(paste(toMatch,collapse="|"), controlSamps$Classification)
 controlSamps <- controlSamps[rows, ]
-write.csv(controlSamps, 'metaphlan_outs/controlSamples.csv')
+write.csv(controlSamps, file.path(outdir, 'controlSamples.csv'))
 
 
 
